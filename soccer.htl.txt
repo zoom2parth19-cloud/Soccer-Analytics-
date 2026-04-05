@@ -1,0 +1,102 @@
+soccer.html
+```jsx
+import React, { useState, useEffect } from 'react';
+
+const SoccerAnalyticsTool = () => {
+  const [shots, setShots] = useState([]);
+  const [showModal, setShowModal] = useState(false);
+  const [savedHalves, setSavedHalves] = useState([]);
+  const [currentHalfName, setCurrentHalfName] = useState('Current Half');
+  const [showSavedHalves, setShowSavedHalves] = useState(false);
+  const [filterTeam, setFilterTeam] = useState('all');
+  const [activeTab, setActiveTab] = useState('overview');
+
+  const [newShot, setNewShot] = useState({
+    minute: '',
+    team: 'Central Bucks South',
+    shotType: 'Cross',
+    location: 'Center Box',
+    outcome: 'Miss'
+  });
+
+  const shotTypes = ['Cross', 'Corner Kick', 'Free Kick', 'Penalty', 'Open Play', 'Counter Attack'];
+  const locations = ['Center Box', 'Left Box', 'Right Box', 'Outside Box', 'Far Left', 'Far Right'];
+  const outcomes = ['Goal', 'On Target', 'Off Target', 'Blocked', 'Miss'];
+  const teams = ['Central Bucks South', 'Opponent'];
+
+  // Load data on component mount
+  useEffect(() => {
+    const saved = localStorage.getItem('soccerAnalytics_savedHalves');
+    if (saved) {
+      setSavedHalves(JSON.parse(saved));
+    }
+  }, []);
+
+  // Save to localStorage whenever savedHalves changes
+  useEffect(() => {
+    localStorage.setItem('soccerAnalytics_savedHalves', JSON.stringify(savedHalves));
+  }, [savedHalves]);
+
+  const addShot = () => {
+    if (newShot.minute) {
+      const shot = {
+        ...newShot,
+        id: Date.now(),
+        minute: parseInt(newShot.minute)
+      };
+      setShots([...shots, shot]);
+      setNewShot({
+        minute: '',
+        team: 'Central Bucks South',
+        shotType: 'Cross',
+        location: 'Center Box',
+        outcome: 'Miss'
+      });
+      setShowModal(false);
+    }
+  };
+
+  const deleteShot = (id) => {
+    setShots(shots.filter(shot => shot.id !== id));
+  };
+
+  const clearAll = () => {
+    if (window.confirm('Clear all shots for this half?')) {
+      setShots([]);
+      setCurrentHalfName('Current Half');
+    }
+  };
+
+  const saveHalf = () => {
+    const name = prompt('Enter name for this half:', `vs Opponent - ${new Date().toLocaleDateString()}`);
+    if (name) {
+      const halfData = {
+        id: Date.now(),
+        name,
+        shots,
+        timestamp: new Date().toISOString(),
+        stats: getStats()
+      };
+      setSavedHalves([...savedHalves, halfData]);
+      alert('Half saved successfully!');
+    }
+  };
+
+  const loadHalf = (halfData) => {
+    setShots(halfData.shots);
+    setCurrentHalfName(halfData.name);
+    setShowSavedHalves(false);
+  };
+
+  const deleteSavedHalf = (id) => {
+    if (window.confirm('Delete this saved half?')) {
+      setSavedHalves(savedHalves.filter(half => half.id !== id));
+    }
+  };
+
+  const exportData = () => {
+    const data = {
+      currentHalf: { name: currentHalfName, shots, stats: getStats() },
+      savedHalves: savedHalves
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/
